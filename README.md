@@ -10,8 +10,8 @@ A documentation is a folder of Markdown files and sub-folders. The bundle builds
 
 ## Requirements
 
-- PHP 8.2 or higher
-- Symfony 6.4 or 7.x
+- PHP 8.2 or higher (8.4 or higher with Symfony 8)
+- Symfony 6.4, 7.x or 8.x
 
 ## Quick start
 

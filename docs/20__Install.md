@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- PHP 8.2 or higher
-- Symfony 6.4 or 7.x
+- PHP 8.2 or higher (8.4 or higher with Symfony 8)
+- Symfony 6.4, 7.x or 8.x
 - Composer
 
 The documentation pages have their own layout and assets (Bootstrap 5, Turbo): they do not depend on the templates or the front-end tools of the application.

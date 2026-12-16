@@ -77,7 +77,7 @@ class DocumentationController extends AbstractController
      * @param  mixed $path
      * @return Response
      */
-    public function show(MarkdownParser $markdownParser, string $doc_key, string $path, string $extension = null): Response
+    public function show(MarkdownParser $markdownParser, string $doc_key, string $path, ?string $extension = null): Response
     {
         // Security first : no information (404 page...) on a documentation the user can not read
         $security = $this->getViewDocSecurity($doc_key);

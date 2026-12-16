@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+### New
+
+- **Symfony 8 support**: the bundle can be installed with Symfony 6.4, 7.x or 8.x. Symfony 8 requires PHP 8.4 or higher. Tested with Symfony 8.2 and PHP 8.4: no deprecation.
+
+### Fixes
+
+- PHP 8.4 deprecation: parameter of `DocumentationController::show()` implicitly nullable.
+
 ## 1.4.0
 
 ### Upgrade notes
