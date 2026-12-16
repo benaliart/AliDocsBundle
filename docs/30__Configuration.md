@@ -19,6 +19,7 @@ ali_docs:
     layout:
         home_url: '/'
         home_label: 'My application'
+        home_icon: 'bi bi-house'
         favicon: '/favicon.ico'
         logo: '/images/logo.svg'
         extra_css: ['/css/docs.css']
@@ -37,6 +38,9 @@ ali_docs:
             view_security: ROLE_ADMIN
             edit_security: ROLE_ADMIN
             switch_doc: ['*']
+            # Options of the layout for this documentation only
+            layout:
+                home_url: false
 ```
 
 ## All the options
@@ -47,6 +51,7 @@ ali_docs:
 | [`upload_max_size`](#upload_max_size) | `64M` | Maximum size of a media file sent from the editor. |
 | [`layout.home_url`](#layout) | `null` | Link back to the application, in the header. |
 | [`layout.home_label`](#layout) | `null` | Text of the link back to the application. |
+| [`layout.home_icon`](#layout) | `bi bi-house` | Icon of the link back to the application (CSS class). |
 | [`layout.favicon`](#layout) | `null` | Favicon of the pages. |
 | [`layout.logo`](#layout) | `null` | Logo of the application in the header. |
 | [`layout.extra_css`](#layout) | `[]` | Stylesheets of the application added to the pages. |
@@ -56,6 +61,7 @@ ali_docs:
 | [`documentations.<key>.view_security`](#documentations) | empty (public) | Role required to read the documentation. |
 | [`documentations.<key>.edit_security`](#documentations) | `ROLE_ADMIN` | Role required to edit the pages. |
 | [`documentations.<key>.switch_doc`](#switch_doc) | `[]` | Documentations of the "Go to documentation" menu. |
+| [`documentations.<key>.layout`](#layout-of-a-documentation) | global `layout` | Options of the `layout` for this documentation only. |
 
 ## Options
 
@@ -80,6 +86,7 @@ The list of the documentations. The key of each entry is the URL of the document
 | `view_security` | no | empty | Role required to read the documentation. Empty or `PUBLIC_ACCESS`: public. |
 | `edit_security` | no | `ROLE_ADMIN` | Role required to edit the pages. It can not be empty or public: editing writes files on the server. |
 | `switch_doc` | no | `[]` | Documentations shown in the "Go to documentation" menu: a list of keys, or `['*']` for all the other documentations. |
+| `layout` | no | global `layout` | Options of the `layout` for this documentation only (see [Layout of a documentation](#layout-of-a-documentation)). |
 
 The roles are checked by the Symfony security component: the application needs a firewall with a user provider for the documentations that are not public.
 
@@ -100,6 +107,7 @@ ali_docs:
     layout:
         home_url: '/'                 # link back to the application, in the header
         home_label: 'My application'  # default: "Home" (translated)
+        home_icon: 'bi bi-house'      # icon of the link back (CSS class)
         favicon: '/favicon.ico'
         logo: '/images/logo.svg'      # logo of the application in the header
         extra_css: ['/css/docs.css']  # stylesheets of the application
@@ -108,14 +116,47 @@ ali_docs:
 
 | Option | Default | Description |
 |---|---|---|
-| `home_url` | `null` | URL of the link back to the application, displayed on the right of the header (ex: `/`, `https://example.com`). Empty: no link. The link opens the page outside the documentation (full page load). |
-| `home_label` | `null` | Text of the link back to the application. Empty: "Home" (translated). On small screens, only the icon is displayed. |
-| `favicon` | `null` | Favicon of the pages: path in the `public` folder (ex: `/favicon.ico`) or URL. Empty: no favicon. |
-| `logo` | `null` | Logo of the application displayed in the header, before the documentation title, instead of the default icon: path in the `public` folder (ex: `/images/logo.svg`) or URL. Displayed 32px high. Empty: default icon. |
-| `extra_css` | `[]` | Stylesheets added to the pages, after the bundle stylesheets: they can override its styles. The CSS variables must be overridden on `.ali-docs`, not on `:root` (see [Look](#look)). Paths in the `public` folder or URLs. |
-| `extra_js` | `[]` | Scripts added to the pages, loaded with `defer` (ex: statistics). Paths in the `public` folder or URLs. |
+| `home_url` | `null` | URL of the link back to the application, displayed on the right of the header (ex: `/`, `https://example.com`). Empty or `false`: no link. The link opens the page outside the documentation (full page load). |
+| `home_label` | `null` | Text of the link back to the application. Empty or `false`: "Home" (translated). On small screens, only the icon is displayed. |
+| `home_icon` | `bi bi-house` | Icon of the link back to the application: CSS class of the icon (ex: `bi bi-github`). The [Bootstrap Icons](https://icons.getbootstrap.com/) are loaded by the bundle; the icons of another library need its stylesheet in `extra_css`. Empty or `false`: no icon, the text is also displayed on small screens. |
+| `favicon` | `null` | Favicon of the pages: path in the `public` folder (ex: `/favicon.ico`) or URL. Empty or `false`: no favicon. |
+| `logo` | `null` | Logo of the application displayed in the header, before the documentation title, instead of the default icon: path in the `public` folder (ex: `/images/logo.svg`) or URL. Displayed 32px high. Empty or `false`: default icon. |
+| `extra_css` | `[]` | Stylesheets added to the pages, after the bundle stylesheets: they can override its styles. The CSS variables must be overridden on `.ali-docs`, not on `:root` (see [Look](#look)). Paths in the `public` folder or URLs. `false`: none. |
+| `extra_js` | `[]` | Scripts added to the pages, loaded with `defer` (ex: statistics). Paths in the `public` folder or URLs. `false`: none. |
 
 All the options are optional. The paths are passed to the Symfony `asset()` function.
+
+### Layout of a documentation
+
+Each documentation can override the `layout` options in its own `layout` entry. The options are taken one by one:
+
+- an option written in the documentation replaces the global option;
+- an option not written (or `null`) keeps the global option;
+- `false` disables the option for this documentation, even if it is set in the global `layout` (ex: `home_url: false`: no link back).
+
+```yaml
+ali_docs:
+    layout:
+        home_url: '/'
+        home_label: 'My application'
+        favicon: '/favicon.ico'
+    documentations:
+        user-guide:
+            doc_dir: '%kernel.project_dir%/docs/user-guide'
+            # Link to GitHub instead of the application, same favicon
+            layout:
+                home_url: 'https://github.com/me/my-app'
+                home_label: 'GitHub'
+                home_icon: 'bi bi-github'
+        internal:
+            doc_dir: '%kernel.project_dir%/docs/internal'
+            # No link back, no favicon
+            layout:
+                home_url: false
+                favicon: false
+```
+
+In a template, the layout of a documentation is given by `ali_docs_layout(doc_key)` (ex: `{{ ali_docs_layout(doc_key).home_url }}`). `ali_docs.layout` is the global layout.
 
 ## Routes
 
@@ -190,7 +231,7 @@ The variables are declared on `.ali-docs`, not on `:root`: a variable overridden
 
 Add this stylesheet with `layout.extra_css`.
 
-The templates can also be overridden with the Symfony bundle template override, for example the layout of the pages: `templates/bundles/AliDocsBundle/base.html.twig`.
+The templates can also be overridden with the Symfony bundle template override, for example the layout of the pages: `templates/bundles/AliDocsBundle/base.html.twig`. In this template, read the layout options with `ali_docs_layout(doc_key)`, so the options of each documentation are used.
 
 ## Error pages
 

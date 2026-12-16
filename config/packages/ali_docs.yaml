@@ -7,10 +7,12 @@ ali_docs:
     # Maximum size of a media file sent from the editor (the PHP limits also apply)
     # upload_max_size: '64M'
 
-    # The documentation pages have their own layout, independent of the application
+    # The documentation pages have their own layout, independent of the application.
+    # Each documentation can override these options (documentations.<key>.layout). false : option disabled
     # layout:
     #     home_url: '/'                 # link back to the application, in the header
     #     home_label: 'My application'  # default : "Home" (translated)
+    #     home_icon: 'bi bi-house'      # icon of the link back (CSS class), default : "bi bi-house"
     #     favicon: '/favicon.ico'
     #     logo: '/images/logo.svg'      # logo of the application in the header, instead of the default icon
     #     extra_css: ['/css/docs.css']  # stylesheets of the application (ex : colors)
@@ -23,6 +25,9 @@ ali_docs:
             view_security: PUBLIC_ACCESS
             edit_security: ROLE_ADMIN
             switch_doc: [doc-admin]
+            # Options of the global layout overridden for this documentation only
+            # layout:
+            #     home_url: false               # no link back to the application
         doc-admin:
             doc_dir: '%kernel.project_dir%/doc-admin'
             title: Admin documentation

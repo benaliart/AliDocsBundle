@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0
+
+### Upgrade notes
+
+- If the application overrides `templates/bundles/AliDocsBundle/base.html.twig`: replace `ali_docs.layout` with `ali_docs_layout(doc_key)` to use the `layout` of each documentation. `ali_docs.layout` is still the global layout.
+- `layout.home_icon` is `bi bi-house` by default: the link back to the application is unchanged.
+
+### New
+
+- **Layout of a documentation**: `documentations.<key>.layout` overrides the options of the global `layout` (link back, favicon, logo, styles, scripts) for this documentation, option by option. An option not written keeps the global value.
+- `false` disables a `layout` option, ex: `home_url: false` (no link back), even if it is set in the global `layout`.
+- `layout.home_icon` option: icon of the link back to the application, as a CSS class (ex: `bi bi-github`). Empty or `false`: no icon, the text is then also displayed on small screens.
+- Twig function `ali_docs_layout(doc_key)`: layout of a documentation.
+
+### Fixes
+
+- Edit page: the macro of the toolbar buttons is declared at the root of the template. Twig 3.28+ logged a deprecation ("Using the macro tag outside the root of a template is deprecated").
+
 ## 1.3.0
 
 ### Upgrade notes

@@ -2,6 +2,8 @@
 
 namespace Aliarteo\AliDocsBundle;
 
+use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
+use Symfony\Component\Config\Definition\Builder\VariableNodeDefinition;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -21,6 +23,11 @@ class AliDocsBundle extends AbstractBundle
      */
     private const FORBIDDEN_EDIT_ROLES = ['PUBLIC_ACCESS', 'IS_AUTHENTICATED_ANONYMOUSLY'];
 
+    /**
+     * Icon of the link back to the application (Bootstrap Icons, loaded by the bundle)
+     */
+    private const DEFAULT_HOME_ICON = 'bi bi-house';
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -38,35 +45,31 @@ class AliDocsBundle extends AbstractBundle
                     ->end()
                 ->end()
                 ->arrayNode('layout')
-                    ->info('The documentation pages have their own layout, independent of the application. These options connect them to the application.')
+                    ->info('The documentation pages have their own layout, independent of the application. These options connect them to the application. Each documentation can override them (documentations.<key>.layout). false : option disabled.')
                     ->addDefaultsIfNotSet()
                     ->children()
                         ->scalarNode('home_url')
-                            ->info('Url of the link back to the application, in the header (ex : "/"). Empty : no link.')
+                            ->info('Url of the link back to the application, in the header (ex : "/"). Empty or false : no link.')
                             ->defaultNull()
                         ->end()
                         ->scalarNode('home_label')
                             ->info('Text of the link back to the application. Empty : "Home" (translated).')
                             ->defaultNull()
                         ->end()
+                        ->scalarNode('home_icon')
+                            ->info('CSS class of the icon of the link back to the application (ex : "bi bi-github"). Empty or false : no icon.')
+                            ->defaultValue(self::DEFAULT_HOME_ICON)
+                        ->end()
                         ->scalarNode('favicon')
-                            ->info('Favicon url or path (ex : "/favicon.ico").')
+                            ->info('Favicon url or path (ex : "/favicon.ico"). Empty or false : no favicon.')
                             ->defaultNull()
                         ->end()
                         ->scalarNode('logo')
-                            ->info('Logo of the application displayed in the header, instead of the default icon : url or path (ex : "/images/logo.svg"). Empty : default icon.')
+                            ->info('Logo of the application displayed in the header, instead of the default icon : url or path (ex : "/images/logo.svg"). Empty or false : default icon.')
                             ->defaultNull()
                         ->end()
-                        ->arrayNode('extra_css')
-                            ->info('Stylesheets of the application added to the pages (ex : to change the colors).')
-                            ->scalarPrototype()->end()
-                            ->defaultValue([])
-                        ->end()
-                        ->arrayNode('extra_js')
-                            ->info('Scripts of the application added to the pages (ex : statistics).')
-                            ->scalarPrototype()->end()
-                            ->defaultValue([])
-                        ->end()
+                        ->append($this->filesNode('extra_css', 'Stylesheets of the application added to the pages (ex : to change the colors).', []))
+                        ->append($this->filesNode('extra_js', 'Scripts of the application added to the pages (ex : statistics).', []))
                     ->end()
                 ->end()
                 ->arrayNode('documentations')
@@ -103,6 +106,7 @@ class AliDocsBundle extends AbstractBundle
                                 ->scalarPrototype()->end()
                                 ->defaultValue([])
                             ->end()
+                            ->append($this->docLayoutNode())
                         ->end()
                     ->end()
                 ->end()
@@ -110,16 +114,91 @@ class AliDocsBundle extends AbstractBundle
         ;
     }
 
+    /**
+     * layout of a documentation : same options as the global layout, without default values.
+     * An option not written (or null) keeps the value of the global layout
+     */
+    private function docLayoutNode(): ArrayNodeDefinition
+    {
+        $node = new ArrayNodeDefinition('layout');
+        $node
+            ->info('Overrides the global layout options for this documentation, option by option. An option not written keeps the global value. false : option disabled (ex : home_url: false => no link).')
+            ->children()
+                ->scalarNode('home_url')->end()
+                ->scalarNode('home_label')->end()
+                ->scalarNode('home_icon')->end()
+                ->scalarNode('favicon')->end()
+                ->scalarNode('logo')->end()
+                ->append($this->filesNode('extra_css', 'Stylesheets of the application added to the pages.'))
+                ->append($this->filesNode('extra_js', 'Scripts of the application added to the pages.'))
+            ->end()
+        ;
+
+        return $node;
+    }
+
+    /**
+     * extra_css / extra_js : list of paths or urls, or false (no file).
+     * A variable node (not a prototyped array) : without default value, an option not written stays absent
+     *
+     * @param string[]|null $default
+     */
+    private function filesNode(string $name, string $info, ?array $default = null): VariableNodeDefinition
+    {
+        $node = new VariableNodeDefinition($name);
+        $node->info($info . ' List of paths or urls. false : no file.');
+        if (null !== $default) {
+            $node->defaultValue($default);
+        }
+        $node
+            ->validate()
+                ->ifTrue(static fn ($value): bool => !(null === $value || false === $value || (\is_array($value) && array_is_list($value) && array_filter($value, 'is_string') === $value)))
+                ->thenInvalid('Invalid value %s : use a list of paths or urls (ex : ["/css/docs.css"]), or false.')
+            ->end()
+        ;
+
+        return $node;
+    }
+
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $container->import('../config/services.yaml');
 
+        $documentations = $this->resolveSwitchDocs($config['documentations']);
+        foreach ($documentations as $key => $documentation) {
+            $documentations[$key]['layout'] = $this->resolveLayout($config['layout'], $documentation['layout'] ?? []);
+        }
+
         $container->parameters()
             ->set('ali_docs.admin_path', $config['admin_path'])
             ->set('ali_docs.upload_max_size', $this->toBytes((string) $config['upload_max_size']))
-            ->set('ali_docs.layout', $config['layout'])
-            ->set('ali_docs.documentations', $this->resolveSwitchDocs($config['documentations']))
+            ->set('ali_docs.layout', $this->resolveLayout($config['layout']))
+            ->set('ali_docs.documentations', $documentations)
         ;
+    }
+
+    /**
+     * Layout of a documentation : the global layout, with the options of the documentation layout written in its place.
+     * - option not written or null : global value
+     * - false or empty : option disabled (null, or [] for extra_css / extra_js), so the templates only test if the value is empty
+     *
+     * @param array<string, mixed> $global
+     * @param array<string, mixed> $doc
+     * @return array{home_url: ?string, home_label: ?string, home_icon: ?string, favicon: ?string, logo: ?string, extra_css: string[], extra_js: string[]}
+     */
+    private function resolveLayout(array $global, array $doc = []): array
+    {
+        $layout = [];
+        foreach (['home_url', 'home_label', 'home_icon', 'favicon', 'logo'] as $option) {
+            $value = $doc[$option] ?? $global[$option] ?? null;
+            $layout[$option] = (false === $value || null === $value || '' === (string) $value) ? null : (string) $value;
+        }
+        foreach (['extra_css', 'extra_js'] as $option) {
+            $value = $doc[$option] ?? $global[$option] ?? null;
+            $layout[$option] = \is_array($value) ? array_values($value) : [];
+        }
+
+        return $layout;
     }
 
     /**

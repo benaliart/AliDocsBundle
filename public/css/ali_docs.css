@@ -213,8 +213,9 @@
     color: var(--ali-docs-text);
 }
 
+/* Small screens : only the icon. Without icon (layout.home_icon empty), the text stays */
 @media (max-width: 767.98px) {
-    .ali-docs-home-label {
+    .ali-docs-home-link:not(.ali-docs-home-link-no-icon) .ali-docs-home-label {
         display: none;
     }
 }

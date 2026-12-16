@@ -30,6 +30,7 @@ services:
     Aliarteo\AliDocsBundle\Twig\AliDocsExtension:
         arguments:
             $layout: '%ali_docs.layout%'
+            $documentations: '%ali_docs.documentations%'
 
     #-------------------------------
     # ROUTING ----------------------

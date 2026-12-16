@@ -2,6 +2,8 @@
 	Layout of the documentation pages : a complete HTML page, independent of the application.
 	To customize it, override it in the application : templates/bundles/AliDocsBundle/base.html.twig
 #}
+{# Layout of the documentation : global layout + options of the documentation (ali_docs.documentations.<key>.layout) #}
+{% set doc_layout = ali_docs_layout(doc_key | default(null)) %}
 {% if app.request.attributes.get('_route') | default %}
 	{% set current_url = path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')) %}
 {% endif %}
@@ -11,8 +13,8 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>{% block title %}{{ 'Documentation' | trans({}, 'ali_docs') }}{% endblock %}</title>
-		{% if ali_docs.layout.favicon %}
-			<link rel="icon" href="{{ asset(ali_docs.layout.favicon) }}">
+		{% if doc_layout.favicon %}
+			<link rel="icon" href="{{ asset(doc_layout.favicon) }}">
 		{% endif %}
 
 		{# data-turbo-track : going from the application pages to the documentation (and back) reloads the whole page #}
@@ -21,7 +23,7 @@
 			<link rel="stylesheet" href="{{ asset('bundles/alidocs/css/boostrap-icons.min.css') }}" data-turbo-track="reload">
 			<link rel="stylesheet" href="{{ asset('bundles/alidocs/css/github-markdown-light.css') }}" data-turbo-track="reload">
 			<link rel="stylesheet" href="{{ asset('bundles/alidocs/css/ali_docs.css') }}?v={{ ali_docs.assets_version }}" data-turbo-track="reload">
-			{% for css in ali_docs.layout.extra_css %}
+			{% for css in doc_layout.extra_css %}
 				<link rel="stylesheet" href="{{ asset(css) }}" data-turbo-track="reload">
 			{% endfor %}
 		{% endblock %}
@@ -32,7 +34,7 @@
 			<script type="module" src="{{ asset('bundles/alidocs/js/turbo.es2017-esm.min.js') }}" data-turbo-track="reload"></script>
 			<script src="{{ asset('bundles/alidocs/js/bootstrap.bundle.5.3.3.min.js') }}" data-turbo-track="reload"></script>
 			<script src="{{ asset('bundles/alidocs/js/ali_docs.js') }}?v={{ ali_docs.assets_version }}" data-turbo-track="reload"></script>
-			{% for js in ali_docs.layout.extra_js %}
+			{% for js in doc_layout.extra_js %}
 				<script src="{{ asset(js) }}" defer data-turbo-track="reload"></script>
 			{% endfor %}
 		{% endblock %}
@@ -53,8 +55,8 @@
 
 						<a class="ali-docs-brand" href="{{ path('ali_docs_index', {'doc_key' : doc_key}) }}">
 							{# Logo of the application (layout.logo) or default icon #}
-							{% if ali_docs.layout.logo %}
-								<img class="ali-docs-brand-logo" src="{{ asset(ali_docs.layout.logo) }}" alt="">
+							{% if doc_layout.logo %}
+								<img class="ali-docs-brand-logo" src="{{ asset(layout.logo) }}" alt="">
 							{% else %}
 								<span class="ali-docs-brand-icon"><i class="bi bi-journal-text"></i></span>
 							{% endif %}
@@ -68,10 +70,12 @@
 							</div>
 
 							{# Link back to the application (layout.home_url) #}
-							{% if ali_docs.layout.home_url %}
-								{% set home_label = ali_docs.layout.home_label ?: 'Home' | trans({}, 'ali_docs') %}
-								<a class="ali-docs-home-link" href="{{ ali_docs.layout.home_url }}" data-turbo="false" title="{{ home_label }}">
-									<i class="bi bi-house"></i>
+							{% if doc_layout.home_url %}
+								{% set home_label = doc_layout.home_label ?: 'Home' | trans({}, 'ali_docs') %}
+								<a class="ali-docs-home-link{{ doc_layout.home_icon ? '' : ' ali-docs-home-link-no-icon' }}" href="{{ doc_layout.home_url }}" data-turbo="false" title="{{ home_label }}">
+									{% if doc_layout.home_icon %}
+										<i class="{{ doc_layout.home_icon }}" aria-hidden="true"></i>
+									{% endif %}
 									<span class="ali-docs-home-label">{{ home_label }}</span>
 								</a>
 							{% endif %}

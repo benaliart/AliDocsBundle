@@ -3,6 +3,13 @@
 {# Independent of the form theme of the application #}
 {% form_theme form 'bootstrap_5_layout.html.twig' %}
 
+{# Button of the toolbar : action (ali_docs_editor.js), icon, label. At the root of the template (Twig 3.28+) #}
+{% macro tool_button(action, tool) %}
+	<button type="button" class="ali-docs-editor-tool" data-md-action="{{ action }}" title="{{ tool.label }}" aria-label="{{ tool.label }}">
+		<i class="bi {{ tool.icon }}"></i>
+	</button>
+{% endmacro %}
+
 {% block javascripts %}
 	{{ parent() }}
 	{# The edit page is always loaded as a full page : editor script, warning on unsaved changes #}
@@ -67,12 +74,6 @@
 		deleteError: 'The file could not be deleted.' | trans({}, 'ali_docs'),
 		root: doc_title,
 	} %}
-
-	{% macro tool_button(action, tool) %}
-		<button type="button" class="ali-docs-editor-tool" data-md-action="{{ action }}" title="{{ tool.label }}" aria-label="{{ tool.label }}">
-			<i class="bi {{ tool.icon }}"></i>
-		</button>
-	{% endmacro %}
 
 	<div class="ali-docs-page-header">
 		{{ include('@AliDocs/documentation/_breadcrumb.html.twig', { folders: breadcrumb, current: title }) }}

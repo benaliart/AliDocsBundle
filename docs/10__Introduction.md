@@ -46,7 +46,7 @@ A documentation is a folder of Markdown files. Each documentation is declared in
 
 - Interface in English and French, other languages can be added with translation files.
 - Standalone pages: own layout and assets (Bootstrap 5, Turbo), independent of the templates and front-end tools of the application.
-- Link back to the application, logo, favicon, extra stylesheets and scripts set in the configuration.
+- Link back to the application (text and icon), logo, favicon, extra stylesheets and scripts set in the configuration, for all the documentations or for each one.
 - Error pages (404, 403, 500) displayed with the documentation layout.
 - Styles customizable with CSS variables.
 - No database.
